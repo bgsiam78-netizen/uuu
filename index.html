@@ -1,0 +1,915 @@
+```html
+<!DOCTYPE html>
+<html lang="bn" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>PulseChat - Messenger</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & Hind Siliguri for clean Bengali + English typography -->
+    <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'Hind Siliguri', 'sans-serif'],
+                    },
+                    colors: {
+                        messenger: {
+                            bg: '#000000',
+                            surface: '#121212',
+                            elevated: '#1E1E1E',
+                            input: '#262626',
+                            blue: '#0084FF',
+                            purple: '#A033FF',
+                            pink: '#FF5C87',
+                            received: '#262626',
+                            textMuted: '#A8A8A8'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom Scrollbar & Messenger Gradients */
+        body {
+            background-color: #000000;
+            color: #ffffff;
+            overscroll-behavior-y: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .messenger-gradient {
+            background: linear-gradient(135deg, #0084FF 0%, #A033FF 60%, #FF5C87 100%);
+        }
+        .messenger-bubble-sent {
+            background: linear-gradient(180deg, #0084FF 0%, #7B3FE4 100%);
+        }
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        @keyframes pulseRing {
+            0% { transform: scale(0.95); opacity: 0.8; }
+            50% { transform: scale(1.15); opacity: 0.3; }
+            100% { transform: scale(0.95); opacity: 0.8; }
+        }
+        .animate-ring {
+            animation: pulseRing 2s infinite ease-in-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .msg-anim {
+            animation: fadeIn 0.18s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="h-screen w-screen overflow-hidden flex items-center justify-center bg-neutral-950">
+
+    <!-- Main Mobile/Desktop App Container -->
+    <div id="app-container" class="relative w-full h-full max-w-md bg-black sm:border sm:border-neutral-800 sm:rounded-3xl sm:h-[92vh] sm:shadow-2xl overflow-hidden flex flex-col">
+
+        <!-- Custom Toast Notification (Replaces alert()) -->
+        <div id="toast-box" class="fixed top-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 transform -translate-y-2">
+            <div id="toast-message" class="bg-neutral-800/95 backdrop-blur-md text-white text-sm font-medium px-4 py-2.5 rounded-full shadow-lg border border-neutral-700 flex items-center gap-2">
+            </div>
+        </div>
+
+        <!-- ========================================== -->
+        <!-- SCREEN 1: ONBOARDING / PROFILE SETUP       -->
+        <!-- ========================================== -->
+        <div id="onboarding-screen" class="hidden flex-1 flex flex-col justify-between p-6 overflow-y-auto no-scrollbar bg-black">
+            <div class="mt-4 text-center">
+                <!-- Messenger-style App Logo -->
+                <div class="w-16 h-16 mx-auto rounded-2xl messenger-gradient flex items-center justify-center shadow-lg shadow-blue-500/20 mb-4">
+                    <svg class="w-9 h-9 text-white fill-current" viewBox="0 0 24 24">
+                        <path d="M12 2C6.36 2 2 6.13 2 11.7c0 2.91 1.19 5.44 3.14 7.17.16.13.26.35.27.57l.05 1.78c.04.57.61.94 1.13.71l1.98-.87c.17-.08.36-.1.55-.06.91.25 1.87.38 2.88.38 5.64 0 10-4.13 10-9.7C22 6.13 17.64 2 12 2zm6 7.46l-2.93 4.67c-.47.73-1.47.92-2.17.4l-2.33-1.75a.6.6 0 00-.72 0l-3.15 2.4c-.42.32-.97-.18-.69-.63l2.93-4.67c.47-.73 1.47-.92 2.17-.4l2.33 1.75a.6.6 0 00.72 0l3.15-2.4c.42-.32.97.18.69.63z"/>
+                    </svg>
+                </div>
+                <h1 class="text-2xl font-bold tracking-tight text-white">PulseChat</h1>
+                <p class="text-sm text-neutral-400 mt-1">আপনার প্রোফাইল লোগো ও নাম সেট করুন</p>
+            </div>
+
+            <!-- Avatar Upload & Presets -->
+            <div class="my-6 flex flex-col items-center">
+                <div class="relative group cursor-pointer" onclick="document.getElementById('avatar-upload').click()">
+                    <div class="w-28 h-28 rounded-full p-1 messenger-gradient shadow-xl">
+                        <img id="preview-avatar" src="https://api.dicebear.com/7.x/avataaars/svg?seed=Pulse1&backgroundColor=b6e3f4" alt="Profile Logo" class="w-full h-full rounded-full object-cover bg-neutral-900">
+                    </div>
+                    <div class="absolute bottom-0 right-0 bg-blue-500 hover:bg-blue-600 text-white p-2 rounded-full border-4 border-black shadow-md transition">
+                        <i data-lucide="camera" class="w-4 h-4"></i>
+                    </div>
+                    <input type="file" id="avatar-upload" accept="image/*" class="hidden">
+                </div>
+                <span class="text-xs text-neutral-400 mt-2.5">লোগো বা ছবি আপলোড করতে ট্যাপ করুন</span>
+
+                <!-- Quick Preset Avatars -->
+                <div class="flex items-center gap-2.5 mt-4">
+                    <button type="button" onclick="selectPresetAvatar('https://api.dicebear.com/7.x/avataaars/svg?seed=Rafi&backgroundColor=c0aede')" class="w-10 h-10 rounded-full overflow-hidden border-2 border-transparent hover:border-blue-500 transition">
+                        <img src="https://api.dicebear.com/7.x/avataaars/svg?seed=Rafi&backgroundColor=c0aede" class="w-full h-full object-cover">
+                    </button>
+                    <button type="button" onclick="selectPresetAvatar('https://api.dicebear.com/7.x/avataaars/svg?seed=Nadia&backgroundColor=ffdfbf')" class="w-10 h-10 rounded-full overflow-hidden border-2 border-transparent hover:border-blue-500 transition">
+                        <img src="https://api.dicebear.com/7.x/avataaars/svg?seed=Nadia&backgroundColor=ffdfbf" class="w-full h-full object-cover">
+                    </button>
+                    <button type="button" onclick="selectPresetAvatar('https://api.dicebear.com/7.x/bottts/svg?seed=Cyber&backgroundColor=b6e3f4')" class="w-10 h-10 rounded-full overflow-hidden border-2 border-transparent hover:border-blue-500 transition">
+                        <img src="https://api.dicebear.com/7.x/bottts/svg?seed=Cyber&backgroundColor=b6e3f4" class="w-full h-full object-cover">
+                    </button>
+                    <button type="button" onclick="selectPresetAvatar('https://api.dicebear.com/7.x/avataaars/svg?seed=Tanvir&backgroundColor=d1d4f9')" class="w-10 h-10 rounded-full overflow-hidden border-2 border-transparent hover:border-blue-500 transition">
+                        <img src="https://api.dicebear.com/7.x/avataaars/svg?seed=Tanvir&backgroundColor=d1d4f9" class="w-full h-full object-cover">
+                    </button>
+                </div>
+            </div>
+
+            <!-- Form Inputs -->
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-xs font-medium text-neutral-400 mb-1.5 ml-1">আপনার নাম (Display Name)</label>
+                    <input type="text" id="input-name" placeholder="যেমন: তানভীর আহমেদ" maxlength="25"
+                        class="w-full bg-neutral-900 border border-neutral-800 focus:border-blue-500 rounded-2xl px-4 py-3.5 text-white placeholder-neutral-500 outline-none transition text-sm">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-medium text-neutral-400 mb-1.5 ml-1">ইউজারনেম (অন্য ফোন থেকে সার্চ করার জন্য)</label>
+                    <div class="relative">
+                        <span class="absolute left-4 top-1/2 -translate-y-1/2 text-neutral-500 font-medium">@</span>
+                        <input type="text" id="input-username" placeholder="tanvir24" maxlength="20"
+                            class="w-full bg-neutral-900 border border-neutral-800 focus:border-blue-500 rounded-2xl pl-9 pr-4 py-3.5 text-white placeholder-neutral-500 outline-none transition text-sm lowercase">
+                    </div>
+                    <p class="text-[11px] text-neutral-500 mt-1.5 ml-1">অন্য আইডি থেকে এই ইউজারনেম লিখে সার্চ করলে আপনাকে পাওয়া যাবে।</p>
+                </div>
+
+                <button id="save-profile-btn" type="button"
+                    class="w-full messenger-gradient hover:opacity-95 active:scale-[0.99] text-white font-semibold py-3.5 rounded-2xl shadow-lg shadow-blue-600/20 transition flex items-center justify-center gap-2 mt-2">
+                    <span>সেভ করুন এবং প্রবেশ করুন</span>
+                    <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <div class="text-center mt-6">
+                <p class="text-[11px] text-neutral-600">Secure Real-Time Messaging • PulseChat</p>
+            </div>
+        </div>
+
+        <!-- ========================================== -->
+        <!-- SCREEN 2: CHATS LIST & USER SEARCH         -->
+        <!-- ========================================== -->
+        <div id="home-screen" class="hidden flex-1 flex flex-col bg-black overflow-hidden">
+            <!-- Top Header -->
+            <div class="px-4 pt-4 pb-2 flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <div class="relative cursor-pointer" onclick="openMyProfileModal()" title="My Profile">
+                        <img id="my-header-avatar" src="" alt="Me" class="w-10 h-10 rounded-full object-cover border border-neutral-700">
+                        <span class="absolute bottom-0 right-0 w-3 h-3 bg-green-500 border-2 border-black rounded-full"></span>
+                    </div>
+                    <div>
+                        <h1 class="text-xl font-bold text-white tracking-tight">Chats</h1>
+                        <p id="my-header-username" class="text-xs text-blue-400 font-medium">@username</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button onclick="openMyProfileModal()" class="w-9 h-9 rounded-full bg-neutral-900 hover:bg-neutral-800 flex items-center justify-center text-white transition" title="প্রোফাইল পরিবর্তন">
+                        <i data-lucide="user-cog" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Search Bar -->
+            <div class="px-4 py-2">
+                <div class="relative flex items-center">
+                    <i data-lucide="search" class="w-4 h-4 text-neutral-400 absolute left-3.5"></i>
+                    <input type="text" id="search-user-input" placeholder="নাম বা ইউজারনেম দিয়ে সার্চ করুন..."
+                        class="w-full bg-neutral-900 text-white placeholder-neutral-400 text-sm rounded-full pl-10 pr-9 py-2.5 outline-none focus:ring-1 focus:ring-blue-500 transition">
+                    <button id="clear-search-btn" onclick="clearSearch()" class="hidden absolute right-3 text-neutral-400 hover:text-white">
+                        <i data-lucide="x-circle" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Active Users Horizontal Strip (Stories/Active style) -->
+            <div class="px-4 py-2 border-b border-neutral-900">
+                <p class="text-[11px] font-semibold uppercase tracking-wider text-neutral-500 mb-2">সকল ইউজার (ট্যাপ করে কথা বলুন)</p>
+                <div id="active-users-strip" class="flex items-center gap-4 overflow-x-auto no-scrollbar pb-1">
+                    <!-- Populated dynamically -->
+                    <div class="text-xs text-neutral-500 py-2">লোড হচ্ছে...</div>
+                </div>
+            </div>
+
+            <!-- Search Results / Chat Conversations List -->
+            <div class="flex-1 overflow-y-auto no-scrollbar px-2 py-2" id="chat-list-container">
+                <div class="flex flex-col items-center justify-center h-48 text-center px-6">
+                    <div class="w-12 h-12 rounded-full bg-neutral-900 flex items-center justify-center mb-3 text-neutral-500">
+                        <i data-lucide="message-circle" class="w-6 h-6"></i>
+                    </div>
+                    <p class="text-sm text-neutral-400">উপরের সার্চ বারে অন্য আইডির নাম বা ইউজারনেম লিখে সার্চ করুন অথবা লিস্ট থেকে সিলেক্ট করুন।</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========================================== -->
+        <!-- SCREEN 3: 1-ON-1 MESSENGER CHAT ROOM       -->
+        <!-- ========================================== -->
+        <div id="chat-screen" class="hidden flex-1 flex flex-col bg-black overflow-hidden">
+            <!-- Messenger Chat Top Bar -->
+            <div class="px-3 py-2.5 bg-neutral-950/90 backdrop-blur-md border-b border-neutral-900 flex items-center justify-between z-20">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <button onclick="closeChatRoom()" class="p-1.5 -ml-1 rounded-full hover:bg-neutral-900 text-blue-500 transition">
+                        <i data-lucide="arrow-left" class="w-6 h-6"></i>
+                    </button>
+                    <div class="relative flex-shrink-0">
+                        <img id="chat-peer-avatar" src="" alt="Peer" class="w-10 h-10 rounded-full object-cover border border-neutral-800">
+                        <span class="absolute bottom-0 right-0 w-3 h-3 bg-green-500 border-2 border-black rounded-full"></span>
+                    </div>
+                    <div class="min-w-0">
+                        <h2 id="chat-peer-name" class="text-[15px] font-semibold text-white truncate leading-tight">User Name</h2>
+                        <p id="chat-peer-status" class="text-[11px] text-green-400 font-medium truncate">Active now</p>
+                    </div>
+                </div>
+
+                <!-- Right Action Icons: Audio Call, Video Call, Three Dots -->
+                <div class="flex items-center gap-1 text-blue-500 flex-shrink-0">
+                    <button onclick="startCall('audio')" class="p-2.5 rounded-full hover:bg-neutral-900 active:scale-95 transition" title="Audio Call">
+                        <i data-lucide="phone" class="w-5 h-5 fill-current"></i>
+                    </button>
+                    <button onclick="startCall('video')" class="p-2.5 rounded-full hover:bg-neutral-900 active:scale-95 transition" title="Video Call">
+                        <i data-lucide="video" class="w-5 h-5 fill-current"></i>
+                    </button>
+                    <div class="relative">
+                        <button onclick="toggleThreeDotMenu()" class="p-2.5 rounded-full hover:bg-neutral-900 active:scale-95 transition" title="More Options">
+                            <i data-lucide="more-vertical" class="w-5 h-5"></i>
+                        </button>
+                        <!-- Three Dot Dropdown Menu -->
+                        <div id="three-dot-menu" class="hidden absolute right-0 mt-2 w-48 bg-neutral-900 border border-neutral-800 rounded-2xl shadow-2xl py-1.5 z-50 text-sm">
+                            <button onclick="copyPeerUsername()" class="w-full px-4 py-2.5 text-left text-neutral-200 hover:bg-neutral-800 flex items-center gap-2.5">
+                                <i data-lucide="copy" class="w-4 h-4 text-blue-400"></i>
+                                <span>ইউজারনেম কপি করুন</span>
+                            </button>
+                            <button onclick="clearCurrentChat()" class="w-full px-4 py-2.5 text-left text-red-400 hover:bg-neutral-800 flex items-center gap-2.5">
+                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                <span>চ্যাট ক্লিয়ার করুন</span>
+                            </button>
+                            <button onclick="closeChatRoom()" class="w-full px-4 py-2.5 text-left text-neutral-300 hover:bg-neutral-800 flex items-center gap-2.5 border-t border-neutral-800">
+                                <i data-lucide="log-out" class="w-4 h-4"></i>
+                                <span>চ্যাট থেকে বের হন</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Messages Area (NO TIMESTAMPS AT ALL) -->
+            <div id="messages-container" class="flex-1 overflow-y-auto px-3 py-4 space-y-2 flex flex-col no-scrollbar">
+                <!-- Peer Intro Header inside chat -->
+                <div id="chat-intro-card" class="flex flex-col items-center text-center my-6">
+                    <img id="intro-peer-avatar" src="" class="w-20 h-20 rounded-full object-cover mb-2.5 border-2 border-neutral-800">
+                    <h3 id="intro-peer-name" class="text-lg font-bold text-white">Name</h3>
+                    <p id="intro-peer-username" class="text-xs text-neutral-400">@username</p>
+                    <p class="text-xs text-neutral-500 mt-1">আপনারা এখন PulseChat-এ যুক্ত আছেন</p>
+                </div>
+                <!-- Real-time messages will be injected here -->
+            </div>
+
+            <!-- Emoji Picker Popup -->
+            <div id="emoji-picker" class="hidden bg-neutral-900 border-t border-neutral-800 px-3 py-2.5">
+                <div class="grid grid-cols-8 gap-1.5 text-2xl text-center max-h-36 overflow-y-auto no-scrollbar">
+                    <button type="button" onclick="insertEmoji('😀')" class="hover:bg-neutral-800 rounded-lg p-1">😀</button>
+                    <button type="button" onclick="insertEmoji('😂')" class="hover:bg-neutral-800 rounded-lg p-1">😂</button>
+                    <button type="button" onclick="insertEmoji('🥰')" class="hover:bg-neutral-800 rounded-lg p-1">🥰</button>
+                    <button type="button" onclick="insertEmoji('😍')" class="hover:bg-neutral-800 rounded-lg p-1">😍</button>
+                    <button type="button" onclick="insertEmoji('😭')" class="hover:bg-neutral-800 rounded-lg p-1">😭</button>
+                    <button type="button" onclick="insertEmoji('😎')" class="hover:bg-neutral-800 rounded-lg p-1">😎</button>
+                    <button type="button" onclick="insertEmoji('🥺')" class="hover:bg-neutral-800 rounded-lg p-1">🥺</button>
+                    <button type="button" onclick="insertEmoji('😡')" class="hover:bg-neutral-800 rounded-lg p-1">😡</button>
+                    <button type="button" onclick="insertEmoji('❤️')" class="hover:bg-neutral-800 rounded-lg p-1">❤️</button>
+                    <button type="button" onclick="insertEmoji('💔')" class="hover:bg-neutral-800 rounded-lg p-1">💔</button>
+                    <button type="button" onclick="insertEmoji('👍')" class="hover:bg-neutral-800 rounded-lg p-1">👍</button>
+                    <button type="button" onclick="insertEmoji('🙏')" class="hover:bg-neutral-800 rounded-lg p-1">🙏</button>
+                    <button type="button" onclick="insertEmoji('🔥')" class="hover:bg-neutral-800 rounded-lg p-1">🔥</button>
+                    <button type="button" onclick="insertEmoji('✨')" class="hover:bg-neutral-800 rounded-lg p-1">✨</button>
+                    <button type="button" onclick="insertEmoji('🎉')" class="hover:bg-neutral-800 rounded-lg p-1">🎉</button>
+                    <button type="button" onclick="insertEmoji('💯')" class="hover:bg-neutral-800 rounded-lg p-1">💯</button>
+                </div>
+            </div>
+
+            <!-- Messenger Bottom Input Bar -->
+            <div class="px-3 py-2.5 bg-black border-t border-neutral-900 flex items-center gap-2">
+                <button type="button" onclick="sendQuickHeart()" class="p-2 text-blue-500 hover:bg-neutral-900 rounded-full transition flex-shrink-0" title="Send Heart">
+                    <i data-lucide="plus-circle" class="w-5 h-5"></i>
+                </button>
+
+                <div class="flex-1 bg-neutral-900 rounded-full flex items-center px-3.5 py-1.5 border border-neutral-800 focus-within:border-neutral-700">
+                    <input type="text" id="message-input" placeholder="Message..." autocomplete="off"
+                        class="w-full bg-transparent text-white placeholder-neutral-400 text-sm outline-none py-1">
+                    <button type="button" onclick="toggleEmojiPicker()" class="text-blue-500 hover:text-blue-400 ml-1.5 p-1 transition" title="Emoji">
+                        <i data-lucide="smile" class="w-5 h-5"></i>
+                    </button>
+                </div>
+
+                <!-- Dynamic Like / Send Button -->
+                <button id="send-btn" type="button" onclick="handleSendAction()" class="p-2 text-blue-500 hover:bg-neutral-900 rounded-full transition flex-shrink-0">
+                    <i id="send-icon" data-lucide="thumbs-up" class="w-5 h-5 fill-current"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- ========================================== -->
+        <!-- OVERLAY: AUDIO / VIDEO CALL SIMULATION     -->
+        <!-- ========================================== -->
+        <div id="call-overlay" class="hidden absolute inset-0 z-50 bg-neutral-950/95 backdrop-blur-xl flex flex-col items-center justify-between py-14 px-6">
+            <div class="text-center mt-6">
+                <span id="call-type-badge" class="text-xs uppercase tracking-widest text-blue-400 font-semibold bg-blue-500/10 px-3 py-1 rounded-full">Messenger Audio Call</span>
+                <div class="relative w-28 h-28 mx-auto mt-8 mb-4">
+                    <div class="absolute inset-0 rounded-full messenger-gradient animate-ring"></div>
+                    <img id="call-peer-avatar" src="" class="relative w-28 h-28 rounded-full object-cover border-4 border-neutral-900">
+                </div>
+                <h2 id="call-peer-name" class="text-2xl font-bold text-white">User Name</h2>
+                <p id="call-status-text" class="text-sm text-neutral-400 mt-1">Calling...</p>
+            </div>
+
+            <div class="flex items-center gap-6 mb-6">
+                <button onclick="toggleMuteCall(this)" class="w-14 h-14 rounded-full bg-neutral-800 hover:bg-neutral-700 text-white flex items-center justify-center transition">
+                    <i data-lucide="mic" class="w-6 h-6"></i>
+                </button>
+                <button onclick="endCall()" class="w-16 h-16 rounded-full bg-red-600 hover:bg-red-700 text-white flex items-center justify-center shadow-lg shadow-red-600/30 transition transform active:scale-95">
+                    <i data-lucide="phone-off" class="w-7 h-7"></i>
+                </button>
+                <button onclick="toggleSpeakerCall(this)" class="w-14 h-14 rounded-full bg-neutral-800 hover:bg-neutral-700 text-white flex items-center justify-center transition">
+                    <i data-lucide="volume-2" class="w-6 h-6"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- ========================================== -->
+        <!-- MODAL: MY PROFILE & SWITCH ACCOUNT         -->
+        <!-- ========================================== -->
+        <div id="profile-modal" class="hidden absolute inset-0 z-40 bg-black/80 backdrop-blur-sm flex items-center justify-center p-5">
+            <div class="bg-neutral-900 border border-neutral-800 w-full max-w-sm rounded-3xl p-6 text-center shadow-2xl">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 class="text-base font-bold text-white">আমার প্রোফাইল</h3>
+                    <button onclick="closeMyProfileModal()" class="text-neutral-400 hover:text-white p-1">
+                        <i data-lucide="x" class="w-5 h-5"></i>
+                    </button>
+                </div>
+                <img id="modal-my-avatar" src="" class="w-20 h-20 rounded-full object-cover mx-auto border-2 border-blue-500 mb-3">
+                <h4 id="modal-my-name" class="text-lg font-bold text-white">Name</h4>
+                <p id="modal-my-username" class="text-sm text-blue-400 font-medium mb-5">@username</p>
+
+                <div class="space-y-2.5">
+                    <button onclick="copyMyUsername()" class="w-full py-3 rounded-xl bg-neutral-800 hover:bg-neutral-700 text-white text-sm font-medium transition flex items-center justify-center gap-2">
+                        <i data-lucide="copy" class="w-4 h-4 text-blue-400"></i>
+                        <span>আমার ইউজারনেম কপি করুন</span>
+                    </button>
+                    <button onclick="switchAccount()" class="w-full py-3 rounded-xl bg-red-500/10 hover:bg-red-500/20 text-red-400 text-sm font-medium transition flex items-center justify-center gap-2">
+                        <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+                        <span>নতুন আইডি খুলুন / পরিবর্তন করুন</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Firebase SDK & Real-Time Logic -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, getDoc, collection, onSnapshot, addDoc, deleteDoc, getDocs } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Initialize Lucide icons
+        lucide.createIcons();
+
+        // Global State
+        let db = null;
+        let auth = null;
+        let currentUser = null;
+        let activePeer = null;
+        let allUsers = [];
+        let messagesUnsubscribe = null;
+        let selectedAvatarBase64 = "https://api.dicebear.com/7.x/avataaars/svg?seed=Pulse1&backgroundColor=b6e3f4";
+
+        // Environment Firebase Config
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'pulsechat-messenger-v1';
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
+
+        // Helper: Show Toast Message
+        window.showToast = function(msg) {
+            const toastBox = document.getElementById('toast-box');
+            const toastMsg = document.getElementById('toast-message');
+            toastMsg.textContent = msg;
+            toastBox.classList.remove('opacity-0', '-translate-y-2');
+            toastBox.classList.add('opacity-100', 'translate-y-0');
+            setTimeout(() => {
+                toastBox.classList.remove('opacity-100', 'translate-y-0');
+                toastBox.classList.add('opacity-0', '-translate-y-2');
+            }, 2600);
+        };
+
+        // Helper: Compress Uploaded Logo/Image to Base64 so it syncs smoothly across devices
+        document.getElementById('avatar-upload').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(event) {
+                const img = new Image();
+                img.onload = function() {
+                    const canvas = document.createElement('canvas');
+                    const MAX_SIZE = 160;
+                    let width = img.width;
+                    let height = img.height;
+
+                    if (width > height) {
+                        if (width > MAX_SIZE) {
+                            height *= MAX_SIZE / width;
+                            width = MAX_SIZE;
+                        }
+                    } else {
+                        if (height > MAX_SIZE) {
+                            width *= MAX_SIZE / height;
+                            height = MAX_SIZE;
+                        }
+                    }
+                    canvas.width = width;
+                    canvas.height = height;
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, width, height);
+                    selectedAvatarBase64 = canvas.toDataURL('image/jpeg', 0.75);
+                    document.getElementById('preview-avatar').src = selectedAvatarBase64;
+                    showToast("লোগো সেট হয়েছে!");
+                };
+                img.src = event.target.result;
+            };
+            reader.readAsDataURL(file);
+        });
+
+        window.selectPresetAvatar = function(url) {
+            selectedAvatarBase64 = url;
+            document.getElementById('preview-avatar').src = url;
+        };
+
+        // Initialize Firebase & Auth
+        async function initApp() {
+            try {
+                if (firebaseConfig) {
+                    const app = initializeApp(firebaseConfig);
+                    auth = getAuth(app);
+                    db = getFirestore(app);
+
+                    if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                        await signInWithCustomToken(auth, __initial_auth_token);
+                    } else {
+                        await signInAnonymously(auth);
+                    }
+                }
+
+                // Check if user already saved profile in session/memory or URL hash
+                const savedProfile = window.name && window.name.startsWith('PULSECHAT_USER:') 
+                    ? JSON.parse(window.name.replace('PULSECHAT_USER:', '')) 
+                    : null;
+
+                if (savedProfile && savedProfile.username) {
+                    currentUser = savedProfile;
+                    await syncUserToCloud(currentUser);
+                    enterHomeScreen();
+                } else {
+                    document.getElementById('onboarding-screen').classList.remove('hidden');
+                }
+            } catch (err) {
+                console.error("Init error:", err);
+                document.getElementById('onboarding-screen').classList.remove('hidden');
+            }
+        }
+
+        // Save Profile to Firestore Public Users Collection
+        async function syncUserToCloud(userObj) {
+            if (!db || !auth?.currentUser) return;
+            const userDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'users', userObj.username);
+            await setDoc(userDocRef, {
+                name: userObj.name,
+                username: userObj.username,
+                avatar: userObj.avatar,
+                online: true
+            }, { merge: true });
+        }
+
+        // Handle Onboarding Save Button
+        document.getElementById('save-profile-btn').addEventListener('click', async () => {
+            const rawName = document.getElementById('input-name').value.trim();
+            const rawUsername = document.getElementById('input-username').value.trim().toLowerCase().replace(/[^a-z0-9_]/g, '');
+
+            if (!rawName) {
+                showToast("দয়া করে আপনার নাম লিখুন!");
+                return;
+            }
+            if (!rawUsername || rawUsername.length < 3) {
+                showToast("কমপক্ষে ৩ অক্ষরের ইউজারনেম দিন!");
+                return;
+            }
+
+            const btn = document.getElementById('save-profile-btn');
+            btn.disabled = true;
+            btn.innerHTML = `<span>সেভ হচ্ছে...</span>`;
+
+            try {
+                currentUser = {
+                    name: rawName,
+                    username: rawUsername,
+                    avatar: selectedAvatarBase64
+                };
+
+                // Persist across page reloads in tab via window.name
+                window.name = 'PULSECHAT_USER:' + JSON.stringify(currentUser);
+
+                await syncUserToCloud(currentUser);
+                showToast("প্রোফাইল সেভ হয়েছে!");
+                enterHomeScreen();
+            } catch (error) {
+                console.error(error);
+                showToast("সমস্যা হয়েছে, আবার চেষ্টা করুন।");
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = `<span>সেভ করুন এবং প্রবেশ করুন</span><i data-lucide="arrow-right" class="w-4 h-4"></i>`;
+                lucide.createIcons();
+            }
+        });
+
+        // Enter Home Screen & Listen to All Users in Real-Time
+        function enterHomeScreen() {
+            document.getElementById('onboarding-screen').classList.add('hidden');
+            document.getElementById('chat-screen').classList.add('hidden');
+            document.getElementById('home-screen').classList.remove('hidden');
+
+            document.getElementById('my-header-avatar').src = currentUser.avatar;
+            document.getElementById('my-header-username').textContent = '@' + currentUser.username;
+
+            listenToAllUsers();
+        }
+
+        function listenToAllUsers() {
+            if (!db || !auth?.currentUser) return;
+            const usersCol = collection(db, 'artifacts', appId, 'public', 'data', 'users');
+            onSnapshot(usersCol, (snapshot) => {
+                allUsers = [];
+                snapshot.forEach((docSnap) => {
+                    const data = docSnap.data();
+                    if (data.username !== currentUser.username) {
+                        allUsers.push(data);
+                    }
+                });
+                renderActiveUsersStrip(allUsers);
+                renderUserList(document.getElementById('search-user-input').value.trim().toLowerCase());
+            }, (error) => {
+                console.error("Users listener error:", error);
+            });
+        }
+
+        // Render Horizontal Active Users Strip
+        function renderActiveUsersStrip(users) {
+            const strip = document.getElementById('active-users-strip');
+            if (users.length === 0) {
+                strip.innerHTML = `<span class="text-xs text-neutral-500 py-1">অন্য ডিভাইস থেকে আরেকটি আইডি খুললে এখানে দেখা যাবে...</span>`;
+                return;
+            }
+            strip.innerHTML = users.map(u => `
+                <div onclick="openChatWithUser('${u.username}')" class="flex flex-col items-center flex-shrink-0 w-16 cursor-pointer group">
+                    <div class="relative">
+                        <img src="${u.avatar}" class="w-13 h-13 w-12 h-12 rounded-full object-cover border-2 border-neutral-800 group-hover:border-blue-500 transition">
+                        <span class="absolute bottom-0 right-0 w-3.5 h-3.5 bg-green-500 border-2 border-black rounded-full"></span>
+                    </div>
+                    <span class="text-[11px] text-neutral-300 mt-1 truncate w-full text-center font-medium">${escapeHtml(u.name)}</span>
+                </div>
+            `).join('');
+        }
+
+        // Render Search / Chat List
+        function renderUserList(queryStr = '') {
+            const container = document.getElementById('chat-list-container');
+            const filtered = queryStr 
+                ? allUsers.filter(u => u.name.toLowerCase().includes(queryStr) || u.username.toLowerCase().includes(queryStr))
+                : allUsers;
+
+            if (filtered.length === 0) {
+                container.innerHTML = `
+                    <div class="flex flex-col items-center justify-center h-48 text-center px-6">
+                        <p class="text-sm text-neutral-400">${queryStr ? 'এই নামে কোনো আইডি পাওয়া যায়নি' : 'এখনো কোনো ইউজার নেই। অন্য ফোন থেকে আরেকটি আইডি খুলে সার্চ করুন!'}</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = filtered.map(u => `
+                <div onclick="openChatWithUser('${u.username}')" class="flex items-center gap-3.5 p-3 rounded-2xl hover:bg-neutral-900 active:bg-neutral-800 cursor-pointer transition">
+                    <div class="relative flex-shrink-0">
+                        <img src="${u.avatar}" class="w-14 h-14 rounded-full object-cover border border-neutral-800">
+                        <span class="absolute bottom-0.5 right-0.5 w-3.5 h-3.5 bg-green-500 border-2 border-black rounded-full"></span>
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <div class="flex items-center justify-between">
+                            <h3 class="text-[15px] font-semibold text-white truncate">${escapeHtml(u.name)}</h3>
+                        </div>
+                        <p class="text-xs text-neutral-400 truncate mt-0.5">@${escapeHtml(u.username)} • মেসেজ পাঠাতে ট্যাপ করুন</p>
+                    </div>
+                    <div class="text-blue-500">
+                        <i data-lucide="chevron-right" class="w-5 h-5"></i>
+                    </div>
+                </div>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        // Search Input Listener
+        document.getElementById('search-user-input').addEventListener('input', function(e) {
+            const val = e.target.value.trim().toLowerCase();
+            const clearBtn = document.getElementById('clear-search-btn');
+            if (val.length > 0) {
+                clearBtn.classList.remove('hidden');
+            } else {
+                clearBtn.classList.add('hidden');
+            }
+            renderUserList(val);
+        });
+
+        window.clearSearch = function() {
+            const input = document.getElementById('search-user-input');
+            input.value = '';
+            document.getElementById('clear-search-btn').classList.add('hidden');
+            renderUserList('');
+        };
+
+        // Generate Deterministic Room ID for 2 Users
+        function getChatRoomId(userA, userB) {
+            return [userA, userB].sort().join('__');
+        }
+
+        // Open 1-on-1 Chat Room
+        window.openChatWithUser = function(peerUsername) {
+            const peer = allUsers.find(u => u.username === peerUsername);
+            if (!peer) return;
+
+            activePeer = peer;
+            document.getElementById('home-screen').classList.add('hidden');
+            document.getElementById('chat-screen').classList.remove('hidden');
+            document.getElementById('three-dot-menu').classList.add('hidden');
+            document.getElementById('emoji-picker').classList.add('hidden');
+
+            // Populate Header & Intro
+            document.getElementById('chat-peer-avatar').src = peer.avatar;
+            document.getElementById('chat-peer-name').textContent = peer.name;
+            document.getElementById('intro-peer-avatar').src = peer.avatar;
+            document.getElementById('intro-peer-name').textContent = peer.name;
+            document.getElementById('intro-peer-username').textContent = '@' + peer.username;
+
+            listenToMessages(peer.username);
+        };
+
+        window.closeChatRoom = function() {
+            if (messagesUnsubscribe) {
+                messagesUnsubscribe();
+                messagesUnsubscribe = null;
+            }
+            activePeer = null;
+            document.getElementById('chat-screen').classList.add('hidden');
+            document.getElementById('home-screen').classList.remove('hidden');
+        };
+
+        // Real-Time Messages Listener (Sorted in memory, NO timestamps displayed)
+        function listenToMessages(peerUsername) {
+            if (messagesUnsubscribe) messagesUnsubscribe();
+            if (!db || !auth?.currentUser) return;
+
+            const roomId = getChatRoomId(currentUser.username, peerUsername);
+            const msgsCol = collection(db, 'artifacts', appId, 'public', 'data', `messages_${roomId}`);
+
+            messagesUnsubscribe = onSnapshot(msgsCol, (snapshot) => {
+                const msgs = [];
+                snapshot.forEach((docSnap) => {
+                    msgs.push({ id: docSnap.id, ...docSnap.data() });
+                });
+
+                // Sort chronologically using numeric sequence/createdAt in memory only
+                msgs.sort((a, b) => (a.seq || 0) - (b.seq || 0));
+                renderMessages(msgs);
+            }, (error) => {
+                console.error("Message listener error:", error);
+            });
+        }
+
+        // Render Messenger Bubbles (Strictly NO Time/Date shown)
+        function renderMessages(messages) {
+            const container = document.getElementById('messages-container');
+            const introHTML = `
+                <div id="chat-intro-card" class="flex flex-col items-center text-center my-6">
+                    <img src="${activePeer.avatar}" class="w-20 h-20 rounded-full object-cover mb-2.5 border-2 border-neutral-800">
+                    <h3 class="text-lg font-bold text-white">${escapeHtml(activePeer.name)}</h3>
+                    <p class="text-xs text-neutral-400">@${escapeHtml(activePeer.username)}</p>
+                    <p class="text-xs text-neutral-500 mt-1">আপনারা এখন PulseChat-এ যুক্ত আছেন</p>
+                </div>
+            `;
+
+            const bubblesHTML = messages.map((m) => {
+                const isMe = m.sender === currentUser.username;
+                const isOnlyEmoji = /^(\p{Emoji_Presentation}|\p{Extended_Pictographic}){1,3}$/u.test(m.text.trim());
+
+                if (isMe) {
+                    return `
+                        <div class="flex justify-end msg-anim">
+                            <div class="${isOnlyEmoji ? 'text-4xl bg-transparent px-1' : 'messenger-bubble-sent text-white px-4 py-2.5 rounded-3xl rounded-br-md shadow-sm'} max-w-[76%] text-[15px] leading-snug break-words">
+                                ${escapeHtml(m.text)}
+                            </div>
+                        </div>
+                    `;
+                } else {
+                    return `
+                        <div class="flex items-end gap-2 msg-anim">
+                            <img src="${activePeer.avatar}" class="w-7 h-7 rounded-full object-cover flex-shrink-0 mb-0.5">
+                            <div class="${isOnlyEmoji ? 'text-4xl bg-transparent px-1' : 'bg-neutral-800 text-white px-4 py-2.5 rounded-3xl rounded-bl-md'} max-w-[76%] text-[15px] leading-snug break-words">
+                                ${escapeHtml(m.text)}
+                            </div>
+                        </div>
+                    `;
+                }
+            }).join('');
+
+            container.innerHTML = introHTML + bubblesHTML;
+            container.scrollTop = container.scrollHeight;
+        }
+
+        // Dynamic Send / Thumbs-up Icon Toggle
+        const msgInput = document.getElementById('message-input');
+        msgInput.addEventListener('input', updateSendButtonIcon);
+        msgInput.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                handleSendAction();
+            }
+        });
+
+        function updateSendButtonIcon() {
+            const val = msgInput.value.trim();
+            const sendBtn = document.getElementById('send-btn');
+            if (val.length > 0) {
+                sendBtn.innerHTML = `<i data-lucide="send" class="w-5 h-5 fill-current"></i>`;
+            } else {
+                sendBtn.innerHTML = `<i data-lucide="thumbs-up" class="w-5 h-5 fill-current"></i>`;
+            }
+            lucide.createIcons();
+        }
+
+        // Send Message to Firestore
+        window.handleSendAction = async function() {
+            const text = msgInput.value.trim();
+            const payloadText = text.length > 0 ? text : '👍';
+            msgInput.value = '';
+            updateSendButtonIcon();
+            document.getElementById('emoji-picker').classList.add('hidden');
+
+            await sendMessageText(payloadText);
+        };
+
+        window.sendQuickHeart = async function() {
+            await sendMessageText('❤️');
+        };
+
+        async function sendMessageText(text) {
+            if (!activePeer || !db || !auth?.currentUser) return;
+            const roomId = getChatRoomId(currentUser.username, activePeer.username);
+            const msgsCol = collection(db, 'artifacts', appId, 'public', 'data', `messages_${roomId}`);
+
+            try {
+                await addDoc(msgsCol, {
+                    sender: currentUser.username,
+                    text: text,
+                    seq: Date.now()
+                });
+            } catch (err) {
+                console.error("Send error:", err);
+                showToast("মেসেজ পাঠানো যায়নি!");
+            }
+        }
+
+        // Emoji Picker Controls
+        window.toggleEmojiPicker = function() {
+            const picker = document.getElementById('emoji-picker');
+            picker.classList.toggle('hidden');
+        };
+
+        window.insertEmoji = function(emoji) {
+            msgInput.value += emoji;
+            msgInput.focus();
+            updateSendButtonIcon();
+        };
+
+        // Three-Dot Menu & Actions
+        window.toggleThreeDotMenu = function() {
+            document.getElementById('three-dot-menu').classList.toggle('hidden');
+        };
+
+        window.copyPeerUsername = function() {
+            if (!activePeer) return;
+            copyTextToClipboard(activePeer.username);
+            document.getElementById('three-dot-menu').classList.add('hidden');
+            showToast(`@${activePeer.username} কপি হয়েছে!`);
+        };
+
+        window.clearCurrentChat = async function() {
+            document.getElementById('three-dot-menu').classList.add('hidden');
+            if (!activePeer || !db) return;
+            const roomId = getChatRoomId(currentUser.username, activePeer.username);
+            const msgsCol = collection(db, 'artifacts', appId, 'public', 'data', `messages_${roomId}`);
+            const snap = await getDocs(msgsCol);
+            const deletePromises = [];
+            snap.forEach(d => deletePromises.push(deleteDoc(d.ref)));
+            await Promise.all(deletePromises);
+            showToast("সব মেসেজ মুছে ফেলা হয়েছে!");
+        };
+
+        // Audio / Video Call Overlay Controls
+        let callTimer = null;
+        window.startCall = function(type) {
+            if (!activePeer) return;
+            const overlay = document.getElementById('call-overlay');
+            document.getElementById('call-type-badge').textContent = type === 'video' ? 'Messenger Video Call' : 'Messenger Audio Call';
+            document.getElementById('call-peer-avatar').src = activePeer.avatar;
+            document.getElementById('call-peer-name').textContent = activePeer.name;
+            document.getElementById('call-status-text').textContent = 'Calling...';
+            overlay.classList.remove('hidden');
+
+            callTimer = setTimeout(() => {
+                document.getElementById('call-status-text').textContent = 'Ringing...';
+            }, 2000);
+        };
+
+        window.endCall = function() {
+            if (callTimer) clearTimeout(callTimer);
+            document.getElementById('call-overlay').classList.add('hidden');
+            showToast("কল শেষ হয়েছে");
+        };
+
+        window.toggleMuteCall = function(btn) {
+            btn.classList.toggle('bg-white');
+            btn.classList.toggle('text-black');
+        };
+
+        window.toggleSpeakerCall = function(btn) {
+            btn.classList.toggle('bg-white');
+            btn.classList.toggle('text-black');
+        };
+
+        // Profile Modal Controls
+        window.openMyProfileModal = function() {
+            document.getElementById('modal-my-avatar').src = currentUser.avatar;
+            document.getElementById('modal-my-name').textContent = currentUser.name;
+            document.getElementById('modal-my-username').textContent = '@' + currentUser.username;
+            document.getElementById('profile-modal').classList.remove('hidden');
+        };
+
+        window.closeMyProfileModal = function() {
+            document.getElementById('profile-modal').classList.add('hidden');
+        };
+
+        window.copyMyUsername = function() {
+            copyTextToClipboard(currentUser.username);
+            showToast(`@${currentUser.username} কপি হয়েছে!`);
+        };
+
+        window.switchAccount = function() {
+            window.name = '';
+            currentUser = null;
+            document.getElementById('profile-modal').classList.add('hidden');
+            document.getElementById('home-screen').classList.add('hidden');
+            document.getElementById('onboarding-screen').classList.remove('hidden');
+        };
+
+        // Safe Clipboard Copy
+        function copyTextToClipboard(text) {
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            document.body.appendChild(textarea);
+            textarea.select();
+            document.execCommand('copy');
+            document.body.removeChild(textarea);
+        }
+
+        // Prevent XSS
+        function escapeHtml(str) {
+            const div = document.createElement('div');
+            div.textContent = str;
+            return div.innerHTML;
+        }
+
+        // Boot App
+        window.addEventListener('load', initApp);
+    </script>
+</body>
+</html>
+```
